@@ -290,30 +290,59 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    height: 36px;
-    padding: 0 12px;
-    border: 1px solid var(--accent);
-    border-radius: 8px;
-    background: var(--accent);
-    color: #fff;
-    font-size: 13px;
+    height: 34px;
+    padding: 0 11px;
+    border: 1px solid #355070;
+    border-radius: 7px;
+    background: #355070;
+    color: #f8fafc;
+    font-size: 12.5px;
     font-weight: 500;
     text-decoration: none;
     cursor: pointer;
     white-space: nowrap;
+    transition: background .12s ease, border-color .12s ease, color .12s ease;
   }
   .dl-btn:hover {
-    filter: brightness(0.94);
+    background: #283f5b;
+    border-color: #283f5b;
   }
   .dl-btn.secondary {
-    background: #fff;
-    color: var(--accent);
+    background: #f6f8fb;
+    border-color: #d5dde7;
+    color: #3d5470;
+  }
+  .dl-btn.secondary:hover {
+    background: #eaf0f7;
+    border-color: #b9c7d8;
+    color: #263b54;
   }
   .dl-btn.sm {
-    height: 28px;
-    padding: 0 9px;
-    font-size: 11.5px;
-    border-radius: 6px;
+    height: 25px;
+    padding: 0 8px;
+    font-size: 11px;
+    border-radius: 5px;
+    font-weight: 500;
+  }
+  .card-actions .dl-btn.primary-subtle {
+    background: #eef3f8;
+    border-color: #cbd7e6;
+    color: #2f4866;
+  }
+  .card-actions .dl-btn.primary-subtle:hover {
+    background: #e1eaf4;
+    border-color: #aebfd4;
+    color: #1f354f;
+  }
+  .card-actions .dl-btn.secondary {
+    background: transparent;
+    border-color: #e2e8f0;
+    color: #64748b;
+  }
+  .card-actions .dl-btn.secondary:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #334155;
   }
   .dl-btn:disabled {
     opacity: 0.6;
@@ -324,6 +353,7 @@
     gap: 6px;
     margin-top: auto;
     padding-top: 8px;
+    border-top: 1px solid #f0f3f7;
   }
   .card-actions .dl-btn {
     flex: 1;
@@ -521,8 +551,8 @@ function render() {
         <div class="row">${swatches}</div>
         <div class="row">${tags}</div>
         <div class="card-actions">
-          <button type="button" class="dl-btn sm" data-dl-single>下载单人包</button>
-          <a class="dl-btn sm secondary" href="${packUrl(r.packFile)}" download="${r.packFile}" data-dl-pack>下载专业包</a>
+          <button type="button" class="dl-btn sm primary-subtle" data-dl-single title="下载该教授单人 .campuspack">↓ 单人包</button>
+          <a class="dl-btn sm secondary" href="${packUrl(r.packFile)}" download="${r.packFile}" data-dl-pack title="下载所属专业完整 .campuspack">↓ 专业包</a>
         </div>
       </div>
     `;
