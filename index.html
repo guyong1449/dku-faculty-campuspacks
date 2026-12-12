@@ -267,11 +267,28 @@
     background: radial-gradient(circle at 50% 60%, #ffffff 0%, #edf2f7 100%);
   }
   .preview-box span {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
     font-size: 12px;
     color: var(--muted);
-    padding: 6px;
+    padding: 6px 8px;
     background: #fff;
+  }
+  .preview-box .mini-dl {
+    color: #3d5470;
+    text-decoration: none;
+    font-size: 11.5px;
+    padding: 2px 6px;
+    border: 1px solid #d5dde7;
+    border-radius: 5px;
+    background: #f6f8fb;
+    white-space: nowrap;
+  }
+  .preview-box .mini-dl:hover {
+    background: #eaf0f7;
+    color: #22364d;
   }
   .modal-meta {
     padding: 0 18px 18px;
@@ -543,6 +560,8 @@ function render() {
       (r.sprite.facialHair && r.sprite.facialHair !== 'none') ? ('胡须:' + r.sprite.facialHair) : null,
     ].filter(Boolean).map(t => `<span class="tag">${t}</span>`).join('');
 
+    const cardPngHref = viewMode === 'chibi' ? chibiSrc : (viewMode === 'avatar' ? r.avatar : r.bust);
+    const cardPngSuffix = viewMode === 'chibi' ? 'chibi' : (viewMode === 'avatar' ? 'avatar' : 'bust');
     card.innerHTML = `
       <div class="${mediaCls}">${mediaHtml}</div>
       <div class="body">
@@ -553,6 +572,7 @@ function render() {
         <div class="card-actions">
           <button type="button" class="dl-btn sm primary-subtle" data-dl-single title="下载该教授单人 .campuspack">↓ 单人包</button>
           <a class="dl-btn sm secondary" href="${packUrl(r.packFile)}" download="${r.packFile}" data-dl-pack title="下载所属专业完整 .campuspack">↓ 专业包</a>
+          <a class="dl-btn sm secondary" href="${cardPngHref}" download="${r.id}_${cardPngSuffix}.png" data-dl-png title="下载当前视图 PNG 图片">↓ PNG</a>
         </div>
       </div>
     `;
@@ -561,6 +581,7 @@ function render() {
       downloadSingleProfessor(r, e.currentTarget);
     };
     card.querySelector('[data-dl-pack]').onclick = (e) => e.stopPropagation();
+    card.querySelector('[data-dl-png]').onclick = (e) => e.stopPropagation();
     card.onclick = () => openModal(r);
     frag.appendChild(card);
   }
@@ -569,12 +590,14 @@ function render() {
 
 function openModal(r) {
   const chibiSrc = r.chibi || r.avatar;
+  const origSrc = r.origPhoto || r.avatar;
+  const origExt = (origSrc.split('.').pop() || 'png').split('?')[0];
   document.getElementById('mTitle').textContent = `${r.label} · ${r.discipline}`;
   document.getElementById('mImages').innerHTML = `
-    <div class="preview-box"><img src="${r.origPhoto || r.avatar}"><span>官方原图</span></div>
-    <div class="preview-box"><img src="${r.bust}"><span>导入半身立绘 (600×800)</span></div>
-    <div class="preview-box"><img src="${r.avatar}"><span>导入圆头像 (512×512)</span></div>
-    <div class="preview-box contain"><img src="${chibiSrc}"><span>Flutter 渲染小人</span></div>
+    <div class="preview-box"><img src="${origSrc}"><span>官方原图<a class="mini-dl" href="${origSrc}" download="${r.id}_orig.${origExt}">↓ 下载</a></span></div>
+    <div class="preview-box"><img src="${r.bust}"><span>半身立绘 (600×800)<a class="mini-dl" href="${r.bust}" download="${r.id}_bust.png">↓ PNG</a></span></div>
+    <div class="preview-box"><img src="${r.avatar}"><span>圆头像 (512×512)<a class="mini-dl" href="${r.avatar}" download="${r.id}_avatar.png">↓ PNG</a></span></div>
+    <div class="preview-box contain"><img src="${chibiSrc}"><span>Flutter 渲染小人<a class="mini-dl" href="${chibiSrc}" download="${r.id}_chibi.png">↓ PNG</a></span></div>
   `;
   const mMeta = document.getElementById('mMeta');
   mMeta.innerHTML = `
