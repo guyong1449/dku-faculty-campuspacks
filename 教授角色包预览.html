@@ -285,6 +285,55 @@
     padding: 5px 10px;
     cursor: pointer;
   }
+  .dl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .dl-btn:hover {
+    filter: brightness(0.94);
+  }
+  .dl-btn.secondary {
+    background: #fff;
+    color: var(--accent);
+  }
+  .dl-btn.sm {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    border-radius: 6px;
+  }
+  .dl-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+  .card-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 8px;
+  }
+  .card-actions .dl-btn {
+    flex: 1;
+  }
+  .modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
 </style>
 </head>
 <body>
@@ -303,6 +352,7 @@
     <select id="packFilter">
       <option value="">全部专业（27 个包 / 239 人）</option>
     </select>
+    <a id="packDownloadBtn" class="dl-btn" style="display:none" download>下载当前专业包</a>
     <div class="seg" id="attrFilter">
       <button data-attr="all" class="active">全部</button>
       <button data-attr="glasses">戴眼镜</button>
@@ -327,10 +377,59 @@ const DATA = {"packs": [{"file": "dku-faculty-biology.campuspack", "name": "生�
 const grid = document.getElementById('grid');
 const searchEl = document.getElementById('search');
 const packEl = document.getElementById('packFilter');
+const packDownloadBtn = document.getElementById('packDownloadBtn');
 const statsEl = document.getElementById('stats');
 const modal = document.getElementById('modal');
+const PACK_CACHE = new Map();
 let viewMode = 'duo';
 let attrMode = 'all';
+
+function packUrl(packFile) {
+  return `角色包/${encodeURIComponent(packFile)}`;
+}
+
+async function downloadSingleProfessor(r, btn) {
+  const origText = btn ? btn.textContent : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '生成中...';
+  }
+  try {
+    let pack = PACK_CACHE.get(r.packFile);
+    if (!pack) {
+      const resp = await fetch(packUrl(r.packFile));
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      pack = await resp.json();
+      PACK_CACHE.set(r.packFile, pack);
+    }
+    const entry = (pack.entries || []).find(e => e.id === r.id);
+    if (!entry) throw new Error('未在专业包中找到该教授数据');
+    const singlePack = {
+      format: pack.format || 'cs306-portrait-pack',
+      version: pack.version || 1,
+      revision: pack.revision || 1,
+      id: pack.id,
+      name: (r.label || entry.label || r.id).trim().slice(0, 80),
+      entries: [entry],
+    };
+    const blob = new Blob([JSON.stringify(singlePack)], { type: 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `dku-faculty-${r.id}.campuspack`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } catch (err) {
+    alert(`单人包生成失败：${err.message}。若为本地直接双击打开 HTML，请改用在线预览页或直接下载专业包。`);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
+  }
+}
 
 for (const p of DATA.packs) {
   const opt = document.createElement('option');
@@ -365,6 +464,15 @@ modal.onclick = (e) => { if (e.target === modal) modal.close(); };
 function render() {
   const q = searchEl.value.trim().toLowerCase();
   const pack = packEl.value;
+  if (pack) {
+    const meta = DATA.packs.find(p => p.file === pack);
+    packDownloadBtn.href = packUrl(pack);
+    packDownloadBtn.download = pack;
+    packDownloadBtn.textContent = meta ? `下载「${meta.name}」(${meta.count}人)` : `下载 ${pack}`;
+    packDownloadBtn.style.display = 'inline-flex';
+  } else {
+    packDownloadBtn.style.display = 'none';
+  }
   const filtered = DATA.records.filter(r => {
     if (pack && r.packFile !== pack) return false;
     if (attrMode === 'glasses' && !r.sprite.glasses) return false;
@@ -412,8 +520,17 @@ function render() {
         <div class="title">${r.zhTitle || r.enTitle || r.division}</div>
         <div class="row">${swatches}</div>
         <div class="row">${tags}</div>
+        <div class="card-actions">
+          <button type="button" class="dl-btn sm" data-dl-single>下载单人包</button>
+          <a class="dl-btn sm secondary" href="${packUrl(r.packFile)}" download="${r.packFile}" data-dl-pack>下载专业包</a>
+        </div>
       </div>
     `;
+    card.querySelector('[data-dl-single]').onclick = (e) => {
+      e.stopPropagation();
+      downloadSingleProfessor(r, e.currentTarget);
+    };
+    card.querySelector('[data-dl-pack]').onclick = (e) => e.stopPropagation();
     card.onclick = () => openModal(r);
     frag.appendChild(card);
   }
@@ -429,13 +546,19 @@ function openModal(r) {
     <div class="preview-box"><img src="${r.avatar}"><span>导入圆头像 (512×512)</span></div>
     <div class="preview-box contain"><img src="${chibiSrc}"><span>Flutter 渲染小人</span></div>
   `;
-  document.getElementById('mMeta').innerHTML = `
+  const mMeta = document.getElementById('mMeta');
+  mMeta.innerHTML = `
     <div><strong>所属包：</strong><code>${r.packFile}</code> ｜ <strong>学部：</strong>${r.division || '-'}</div>
     <div><strong>职称：</strong>${r.zhTitle}（${r.enTitle}）</div>
     <div><strong>小人参数：</strong>发型 <code>${r.sprite.hairStyle}</code> · 服装 <code>${r.sprite.clothes}</code> · 眼镜 <code>${r.sprite.glasses ? (r.sprite.glassesShape || 'true') : 'false'}</code> · 胡须 <code>${r.sprite.facialHair}</code></div>
     <div><strong>色值：</strong>肤色 <span class="swatch" style="background:${r.sprite.skin}"></span> <code>${r.sprite.skin}</code> · 发色 <span class="swatch" style="background:${r.sprite.hair}"></span> <code>${r.sprite.hair}</code> · 瞳色 <span class="swatch" style="background:${r.sprite.iris}"></span> <code>${r.sprite.iris}</code> · 衣色 <span class="swatch" style="background:${r.sprite.shirt}"></span> <code>${r.sprite.shirt}</code></div>
     ${r.profileUrl ? `<div><strong>官方主页：</strong><a href="${r.profileUrl}" target="_blank">${r.profileUrl}</a></div>` : ''}
+    <div class="modal-actions">
+      <button type="button" class="dl-btn" id="mDlSingle">下载该教授单人包 (.campuspack)</button>
+      <a class="dl-btn secondary" href="${packUrl(r.packFile)}" download="${r.packFile}">下载「${r.discipline}」完整专业包 (.campuspack)</a>
+    </div>
   `;
+  document.getElementById('mDlSingle').onclick = (e) => downloadSingleProfessor(r, e.currentTarget);
   modal.showModal();
 }
 
